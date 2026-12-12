@@ -1,0 +1,13 @@
+/target/
+/extension/node_modules/
+/extension/dist/
+/extension/coverage/
+*.local.*
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.log
+

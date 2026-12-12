@@ -1,0 +1,31 @@
+# Copy to a local configuration file; keep real settings out of version control.
+# Set WATCH_SYNC_CONFIG to its path before starting the server.
+listen = "127.0.0.1:8787"
+
+# Add the exact extension origin shown by each browser's extension page.
+# Example shape: chrome-extension://<32-letter-extension-id>
+# An empty list rejects all requests that contain a browser Origin.
+allowed_origins = []
+
+# Leave empty for direct connections. If Caddy is the only public entry and
+# overwrites X-Forwarded-For with exactly one client IP, use ["127.0.0.1"].
+# Never expose the Rust port to untrusted peers when trusting a proxy address.
+trusted_proxy_ips = []
+
+max_rooms = 1024
+max_members_per_room = 10
+max_connections = 4096
+max_connections_per_ip = 32
+creates_per_ip_per_minute = 10
+max_ip_entries = 8192
+max_frame_bytes = 8192
+hello_timeout_secs = 5
+heartbeat_interval_secs = 15
+connection_timeout_secs = 45
+host_grace_secs = 120
+initial_host_timeout_secs = 120
+room_queue_capacity = 256
+control_queue_capacity = 32
+command_cache_capacity = 128
+command_cache_ttl_secs = 120
+write_timeout_secs = 5

@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "WatchSync · 适配验证版",
+  "version": "0.1.0",
+  "description": "验证 B 站播放器适配及自建服务连接。当前版本尚未实现多人房间。",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.bilibili.com/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "打开 WatchSync 房间页" },
+  "content_scripts": [{
+    "matches": ["https://www.bilibili.com/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle",
+    "all_frames": false
+  }],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src https: wss:"
+  }
+}

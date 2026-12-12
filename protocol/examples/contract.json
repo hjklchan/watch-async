@@ -1,0 +1,32 @@
+{
+  "create": [{"media":{"site":"bilibili","bvid":"BV1xx411c7mD","part":1},"positionSec":0}],
+  "client": [
+    {"v":1,"type":"hello","roomCode":"ABCDEFGHIJKLMNOP"},
+    {"v":1,"type":"hello","roomCode":"ABCDEFGHIJKLMNOP","hostToken":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"},
+    {"v":1,"type":"clock.ping","id":"clock-1","t0":1000},
+    {"v":1,"type":"heartbeat.ping","id":"c:1"},
+    {"v":1,"type":"heartbeat.pong","id":"s:1"},
+    {"v":1,"type":"host.set","cmdId":"set-1","mediaEpoch":1,"mode":"playing","positionSec":30,"rate":1.5,"sampledServerMs":1000,"cause":"play"},
+    {"v":1,"type":"host.media","cmdId":"media-1","mediaEpoch":1,"media":{"site":"bilibili","bvid":"BV1xx411c7mD","part":2},"positionSec":0},
+    {"v":1,"type":"host.close","cmdId":"close-1"}
+  ],
+  "server": [
+    {"v":1,"type":"welcome","role":"host","hostSessionId":2,"snapshot":{"rev":1,"mediaEpoch":1,"media":{"site":"bilibili","bvid":"BV1xx411c7mD","part":1},"mode":"paused","positionSec":0,"rate":1,"anchorServerMs":1000,"hostOnline":true,"cause":"host_online"}},
+    {"v":1,"type":"welcome","role":"viewer","snapshot":{"rev":1,"mediaEpoch":1,"media":{"site":"bilibili","bvid":"BV1xx411c7mD","part":1},"mode":"paused","positionSec":0,"rate":1,"anchorServerMs":1000,"hostOnline":true,"cause":"host_online"}},
+    {"v":1,"type":"room.state","rev":2,"mediaEpoch":1,"media":{"site":"bilibili","bvid":"BV1xx411c7mD","part":1},"mode":"playing","positionSec":30,"rate":1.5,"anchorServerMs":1000,"hostOnline":true,"cause":"seek"},
+    {"v":1,"type":"command.result","cmdId":"set-1","rev":2,"mediaEpoch":1},
+    {"v":1,"type":"clock.pong","id":"clock-1","t0":1000,"t1":1040,"t2":1041},
+    {"v":1,"type":"heartbeat.ping","id":"s:1"},
+    {"v":1,"type":"heartbeat.pong","id":"c:1"},
+    {"v":1,"type":"room.closed","reason":"host_closed","cmdId":"close-1"},
+    {"v":1,"type":"error","code":"stale_media","message":"Media epoch has changed","retryable":false,"cmdId":"set-1"},
+    {"v":1,"type":"error","code":"room_not_found","message":"Room no longer exists","retryable":false}
+  ],
+  "invalidClient": [
+    {"v":1,"type":"hello","roomCode":"ABCDEFGHIJKLMNOP","role":"host"},
+    {"v":1,"type":"host.close"},
+    {"v":1,"type":"host.media","cmdId":"x","mediaEpoch":-1,"media":{"site":"bilibili","bvid":"BV1xx411c7mD","part":2},"positionSec":0},
+    {"v":1,"type":"host.set","cmdId":"x","mediaEpoch":1,"mode":"teleport","positionSec":0,"rate":1,"sampledServerMs":0,"cause":"play"},
+    {"v":1,"type":"unknown"}
+  ]
+}
