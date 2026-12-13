@@ -28,6 +28,27 @@ use watch_sync_server::{
 };
 
 const ORIGIN: &str = "chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+#[tokio::test]
+async fn invitation_link_serves_public_join_instructions() {
+    let app = router(AppState::new(Config::default()).unwrap());
+    let response = app
+        .oneshot(Request::get("/join").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    assert_eq!(
+        response.headers()["content-type"],
+        "text/html; charset=utf-8"
+    );
+    let body = to_bytes(response.into_body(), 8192).await.unwrap();
+    assert!(
+        std::str::from_utf8(&body)
+            .unwrap()
+            .contains("房间码或邀请链接")
+    );
+}
+
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
 struct Harness {
     state: AppState,

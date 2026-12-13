@@ -6,7 +6,6 @@ header { margin-bottom: 28px; }
 h1 { font-size: 42px; margin: 12px 0 4px; letter-spacing: -1px; }
 h2 { font-size: 20px; margin: 0 0 12px; }
 p { color: #a8b9cf; line-height: 1.7; }
-.badge { display: inline-block; font-size: 12px; color: #84ddca; background: #143631; border: 1px solid #2a6357; border-radius: 20px; padding: 5px 12px; }
 .notice { border-left: 3px solid #84ddca; padding: 12px 16px; background: #142637; }
 section { background: #142033; border: 1px solid #26374f; border-radius: 14px; padding: 24px; margin-top: 20px; }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -14,9 +13,12 @@ section { background: #142033; border: 1px solid #26374f; border-radius: 14px; p
 input, select, button { font: inherit; border-radius: 7px; border: 1px solid #3a4e69; min-height: 40px; padding: 8px 12px; }
 input, select { background: #0c1727; color: #dce6f2; }
 #tabs { flex: 1; min-width: 180px; max-width: 100%; }
-#server { flex: 1; min-width: 220px; }
+.server-settings, #join-form, #room-invite { margin-top: 16px; }
+#server, #room-code, #invite-link { flex: 1; min-width: min(220px, 100%); }
+#invite-status:empty, #sync-status:empty, #server-status:empty { display: none; }
 button { background: #22334b; color: #e8f0f9; cursor: pointer; }
 button.primary { background: #84ddca; border-color: #84ddca; color: #102c25; font-weight: 600; }
+button[aria-pressed="true"] { border-color: #84ddca; color: #a9efdf; background: #173732; }
 button:hover:enabled { filter: brightness(1.12); }
 :disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 2px solid #84ddca; outline-offset: 3px; }

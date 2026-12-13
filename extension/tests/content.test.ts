@@ -5,6 +5,7 @@ const adapter = vi.hoisted(() => ({
   readMedia: vi.fn(() => ({ site: "bilibili", bvid: "BV1xx411c7mD", part: 1 })),
   readPlayback: vi.fn(() => ({ mode: "paused", positionSec: 10, durationSec: 300, rate: 1, ready: true, bindingGeneration: 1 })),
   applySnapshot: vi.fn<(...args: unknown[]) => Promise<void>>(async () => {}),
+  releaseCorrection: vi.fn(),
   subscribe: vi.fn(() => vi.fn()),
   dispose: vi.fn(),
 }));
@@ -74,5 +75,36 @@ describe("content script connection boundary", () => {
     port.onMessage.listeners[0]!({ type: "apply", snapshot: { positionSec: Infinity } });
     expect(adapter.applySnapshot).not.toHaveBeenCalled();
     port.onDisconnect.listeners[0]!();
+  });
+  it("retries blocked playback from the latest follow snapshot in the video page click", async () => {
+    const shadows: ShadowRoot[] = [];
+    const original = Element.prototype.attachShadow;
+    const shadow = vi.spyOn(Element.prototype, "attachShadow").mockImplementation(function (this: Element, init) {
+      const root = original.call(this, init);
+      shadows.push(root);
+      return root;
+    });
+    const port = makePort();
+    connection(port);
+    const follow = (id: string, positionSec: number): PageMessage => ({
+      type: "follow", id, snapshot: {
+        media: { site: "bilibili", bvid: "BV1xx411c7mD", part: 1 }, mode: "playing", positionSec, rate: 1, bindingGeneration: 1,
+      },
+    });
+    try {
+      adapter.applySnapshot.mockRejectedValueOnce(new DOMException("Gesture required", "NotAllowedError"));
+      port.onMessage.listeners[0]!(follow("first", 10));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(port.postMessage).toHaveBeenCalledWith({ type: "result", id: "first", error: "请在视频页点击开始播放" });
+      port.onMessage.listeners[0]!(follow("latest", 40));
+      expect(adapter.applySnapshot).toHaveBeenCalledOnce();
+      shadows[0]!.querySelector("button")!.click();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(adapter.applySnapshot).toHaveBeenLastCalledWith(expect.objectContaining({ positionSec: 40 }), false);
+      expect(port.postMessage).toHaveBeenCalledWith({ type: "result", id: "latest", error: undefined });
+    } finally {
+      port.onDisconnect.listeners[0]!();
+      shadow.mockRestore();
+    }
   });
 });

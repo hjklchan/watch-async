@@ -8,6 +8,7 @@ export interface Playback {
   rate: number;
   ready: boolean;
   bindingGeneration: number;
+  seeking?: boolean;
 }
 export interface Snapshot {
   media: MediaId;
@@ -15,12 +16,16 @@ export interface Snapshot {
   positionSec: number;
   rate: number;
   bindingGeneration: number;
+  seek?: boolean;
+  sampledAt?: number;
+  correctionRate?: number;
 }
 export interface AdapterEvent {
   type: string;
   media: MediaId | null;
   playback: Playback | null;
   suppressed: boolean;
+  requestedSeek?: boolean;
   detail?: string;
 }
 export interface PlayerAdapter {

@@ -1,0 +1,12 @@
+[Unit]
+Description=WatchSync room server
+After=network.target
+
+[Service]
+DynamicUser=yes
+ExecStart=/usr/local/bin/watch-sync-server serve --config /etc/watch-sync/config.toml
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target

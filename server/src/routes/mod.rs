@@ -7,12 +7,14 @@ use axum::{
     Router,
     extract::DefaultBodyLimit,
     http::{HeaderMap, StatusCode},
+    response::Html,
     routing::{get, post},
 };
 use std::net::{IpAddr, SocketAddr};
 
 pub fn router(state: AppState) -> Router {
     Router::new()
+        .route("/join", get(|| async { Html(include_str!("join.html")) }))
         .route("/healthz", get(health::health))
         .route("/metrics", get(health::metrics))
         .route("/v1/rooms", post(rooms::create))

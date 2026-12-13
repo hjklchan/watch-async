@@ -93,6 +93,11 @@ describe("programmatic event suppression", () => {
     expect(events.filter((e) => e.type === "seeked").map((e) => e.suppressed)).toEqual([true, false]);
     expect(events.find((e) => e.type === "ratechange")!.suppressed).toBe(true);
   });
+  it("marks the completed seek requested by a room control", async () => {
+    await adapter.applySnapshot(snapshot(), true);
+    video.dispatchEvent(new Event("seeked"));
+    expect(events.at(-1)).toMatchObject({ type: "seeked", suppressed: true, requestedSeek: true, playback: { positionSec: 50 } });
+  });
   it("expires expected events so later user input is not suppressed", async () => {
     await adapter.applySnapshot(snapshot());
     await vi.advanceTimersByTimeAsync(2600);
@@ -117,5 +122,13 @@ describe("programmatic event suppression", () => {
     await expect(adapter.applySnapshot(snapshot({ rate: 9 }))).rejects.toThrow("不支持的倍速");
     Object.defineProperty(video, "seekable", { value: { length: 1, start: () => 0, end: () => 10 } });
     await expect(adapter.applySnapshot(snapshot())).rejects.toThrow("可定位范围");
+  });
+  it("changes correction rate without seeking and restores the nominal rate on release", async () => {
+    await adapter.applySnapshot(snapshot({ rate: 1.5, correctionRate: 1.5 * 1.05, seek: false }));
+    expect(video.currentTime).toBe(0);
+    expect(video.playbackRate).toBeCloseTo(1.575);
+    adapter.releaseCorrection();
+    expect(video.playbackRate).toBe(1.5);
+    await expect(adapter.applySnapshot(snapshot({ rate: 1.5, correctionRate: 1.6 }))).rejects.toThrow("纠偏倍速超出范围");
   });
 });

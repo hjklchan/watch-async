@@ -3,7 +3,7 @@ import { sameMedia, SUPPORTED_RATES, type AdapterEvent, type MediaId, type Playb
 
 const VIDEO_SELECTOR = ".bpx-player-video-wrap video, .bilibili-player-video video";
 const EVENTS = ["loadedmetadata", "playing", "pause", "seeked", "ratechange", "waiting", "ended", "emptied"] as const;
-interface Pending { id: number; target: Snapshot; expires: number; expected: Set<string> }
+interface Pending { id: number; target: Snapshot; expires: number; expected: Set<string>; reportSeek: boolean }
 
 export class BilibiliAdapter implements PlayerAdapter {
   private video: HTMLVideoElement | null = null;
@@ -19,6 +19,7 @@ export class BilibiliAdapter implements PlayerAdapter {
   private cancellations = new Set<() => void>();
   private source = "";
   private waitingForMedia = false;
+  private adjustment: { nominal: number; applied: number } | null = null;
 
   constructor(private readonly doc: Document = document, private readonly getUrl: () => string = () => location.href) {
     this.observer = new MutationObserver(() => this.scheduleRefresh());
@@ -39,6 +40,7 @@ export class BilibiliAdapter implements PlayerAdapter {
       rate: v.playbackRate,
       ready: v.readyState >= 1 && !this.waitingForMedia,
       bindingGeneration: this.generation,
+      seeking: v.seeking,
     };
   }
 
@@ -47,9 +49,11 @@ export class BilibiliAdapter implements PlayerAdapter {
     return () => this.listeners.delete(listener);
   }
 
-  async applySnapshot(target: Snapshot): Promise<void> {
+  async applySnapshot(target: Snapshot, reportSeek = false): Promise<void> {
     this.refresh();
     if (!SUPPORTED_RATES.includes(target.rate as (typeof SUPPORTED_RATES)[number])) throw new Error("不支持的倍速");
+    const rate = target.correctionRate ?? target.rate;
+    if (!Number.isFinite(rate) || rate < target.rate * 0.95 || rate > target.rate * 1.05) throw new Error("纠偏倍速超出范围");
     if (!Number.isFinite(target.positionSec) || target.positionSec < 0) throw new Error("无效播放位置");
     const video = this.video;
     const generation = this.generation;
@@ -67,16 +71,19 @@ export class BilibiliAdapter implements PlayerAdapter {
     try {
       if (video.readyState < 1) await this.waitForMetadata(video);
       assertCurrent();
-      const position = this.clampPosition(video, target.positionSec);
+      const position = target.seek === false ? video.currentTime : this.clampPosition(video, target.positionSec);
       const expected = new Set<string>();
       if (Math.abs(video.currentTime - position) > 0.04) expected.add("seeked");
-      if (video.playbackRate !== target.rate) expected.add("ratechange");
+      if (video.playbackRate !== rate) expected.add("ratechange");
       if (target.mode === "paused" && !video.paused) expected.add("pause");
       if (target.mode === "playing" && video.paused) expected.add("playing");
-      this.pending = expected.size ? { id, target: { ...target, positionSec: position }, expires: performance.now() + 2500, expected } : null;
+      this.pending = expected.size ? {
+        id, target: { ...target, positionSec: position, rate }, expires: performance.now() + 2500, expected, reportSeek,
+      } : null;
       // Keep play() in the original click handler's stack whenever metadata is ready.
       if (Math.abs(video.currentTime - position) > 0.04) video.currentTime = position;
-      if (video.playbackRate !== target.rate) video.playbackRate = target.rate;
+      if (video.playbackRate !== rate) video.playbackRate = rate;
+      this.adjustment = target.correctionRate === undefined ? null : { nominal: target.rate, applied: rate };
       if (target.mode === "paused") video.pause();
       else if (video.paused) await video.play();
       assertCurrent();
@@ -86,6 +93,12 @@ export class BilibiliAdapter implements PlayerAdapter {
       assertCurrent();
       throw error;
     }
+  }
+
+  releaseCorrection(): void {
+    const { video, adjustment } = this;
+    this.adjustment = null;
+    if (video && adjustment && Math.abs(video.playbackRate - adjustment.applied) < 0.001) video.playbackRate = adjustment.nominal;
   }
 
   dispose(): void {
@@ -138,6 +151,7 @@ export class BilibiliAdapter implements PlayerAdapter {
 
   private unbind(): void {
     if (this.video) for (const event of EVENTS) this.video.removeEventListener(event, this.onVideoEvent);
+    this.releaseCorrection();
     this.video = null;
   }
 
@@ -156,15 +170,16 @@ export class BilibiliAdapter implements PlayerAdapter {
       || (event.type === "pause" && target.mode === "paused" && v.paused)
       || (event.type === "playing" && target.mode === "playing" && !v.paused)
     );
+    const requestedSeek = suppressed && event.type === "seeked" && this.pending?.reportSeek === true;
     if (suppressed) {
       this.pending?.expected.delete(event.type);
       if (this.pending?.expected.size === 0) this.pending = null;
     }
-    this.emit(event.type, suppressed);
+    this.emit(event.type, suppressed, undefined, requestedSeek);
   };
 
-  private emit(type: string, suppressed: boolean, detail?: string): void {
-    const event: AdapterEvent = { type, suppressed, media: this.readMedia(), playback: this.readPlayback(), detail };
+  private emit(type: string, suppressed: boolean, detail?: string, requestedSeek = false): void {
+    const event: AdapterEvent = { type, suppressed, media: this.readMedia(), playback: this.readPlayback(), detail, requestedSeek };
     for (const listener of this.listeners) listener(event);
   }
 

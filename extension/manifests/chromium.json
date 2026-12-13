@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "WatchSync · 适配验证版",
+  "name": "WatchSync",
   "version": "0.1.0",
-  "description": "验证 B 站播放器适配及自建服务连接。当前版本尚未实现多人房间。",
+  "description": "使用自建房间服务同步观看 B 站视频。",
   "minimum_chrome_version": "116",
   "permissions": ["storage"],
   "host_permissions": ["https://www.bilibili.com/*"],

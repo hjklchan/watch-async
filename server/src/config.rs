@@ -2,6 +2,7 @@ use serde::Deserialize;
 use std::{
     error::Error,
     net::{IpAddr, SocketAddr},
+    path::Path,
 };
 
 #[derive(Clone, Debug, Deserialize)]
@@ -58,10 +59,23 @@ impl Default for Config {
 
 impl Config {
     pub fn load() -> Result<Self, Box<dyn Error>> {
-        let config = match std::env::var_os("WATCH_SYNC_CONFIG") {
-            Some(path) => toml::from_str(&std::fs::read_to_string(path)?)?,
-            None => Self::default(),
-        };
+        if let Some(path) = std::env::var_os("WATCH_SYNC_CONFIG") {
+            return Self::load_file(Path::new(&path));
+        }
+        let config = Self::default();
+        config.validate()?;
+        Ok(config)
+    }
+
+    pub fn load_file(path: &Path) -> Result<Self, Box<dyn Error>> {
+        Self::from_toml(
+            &std::fs::read_to_string(path)
+                .map_err(|error| format!("Could not read {}: {error}", path.display()))?,
+        )
+    }
+
+    pub fn from_toml(source: &str) -> Result<Self, Box<dyn Error>> {
+        let config: Self = toml::from_str(source)?;
         config.validate()?;
         Ok(config)
     }
